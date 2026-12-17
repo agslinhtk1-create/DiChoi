@@ -1,0 +1,147 @@
+﻿import { useState } from 'react'
+import { useParams, Link } from 'react-router-dom'
+import { useTripStore } from '../store/tripStore'
+import ExpenseForm from '../components/ExpenseForm'
+import { Expense } from '../domain/types'
+
+function formatDate(d?: string): string {
+  if (!d) return ''
+  const [y, m, day] = d.split('-')
+  return `${day}/${m}/${y}`
+}
+
+export default function TripDetail() {
+  const { id } = useParams()
+  const trip = useTripStore(s => s.trips.find(t => t.id === id))
+  const { addRep, removeRep, removeExpense } = useTripStore()
+  const [repName, setRepName] = useState('')
+  const [repCount, setRepCount] = useState('1')
+  const [editing, setEditing] = useState<Expense | null>(null)
+
+  if (!trip) return <div style={{ padding: 16 }}>Không tìm thấy chuyến đi</div>
+
+  const declared = trip.representatives.reduce((s, r) => s + r.memberCount, 0)
+  const remaining = trip.totalPeople - declared
+
+  const addRepresentative = () => {
+    if (!repName) return alert('Nhập tên đại diện')
+    addRep(trip.id, {
+      name: repName,
+      memberCount: parseInt(repCount) || 1,
+      type: parseInt(repCount) > 1 ? 'subgroup' : 'solo',
+    })
+    setRepName(''); setRepCount('1')
+  }
+
+  return (
+    <div style={{ maxWidth: 720, margin: '0 auto', padding: 16, paddingBottom: 80 }}>
+      <Link to="/" style={{ textDecoration: 'none' }}>
+        <button className="back">← Danh sách</button>
+      </Link>
+
+      <h1>{trip.name}</h1>
+      <p className="text-sub" style={{ marginBottom: 20 }}>
+        {trip.totalPeople} người · {trip.baseCurrency} · Chưa khai: {remaining}
+      </p>
+
+      <div className="card">
+        <h2>Đại diện chi tiêu</h2>
+        <p className="text-sub" style={{ marginBottom: 12 }}>
+          Người đứng ra trả tiền (đoàn nhỏ hoặc cá nhân)
+        </p>
+
+        <input
+          placeholder="Tên đại diện (vd: Mẹ An)"
+          value={repName}
+          onChange={e => setRepName(e.target.value)}
+        />
+        <div className="row mt">
+          <input
+            type="number"
+            inputMode="numeric"
+            min="1"
+            placeholder="Số người"
+            value={repCount}
+            onChange={e => setRepCount(e.target.value)}
+          />
+          <button onClick={addRepresentative} className="btn-primary">
+            Thêm
+          </button>
+        </div>
+
+        <div className="mt">
+          {trip.representatives.length === 0 ? (
+            <p className="empty">Chưa có đại diện nào</p>
+          ) : (
+            trip.representatives.map(r => (
+              <div key={r.id} className="item">
+                <div>
+                  <span style={{ fontWeight: 700 }}>{r.name}</span>
+                  <span className="text-sub"> · {r.memberCount} người ({r.type === 'subgroup' ? 'đoàn nhỏ' : 'cá nhân'})</span>
+                </div>
+                <button onClick={() => removeRep(trip.id, r.id)} className="icon-btn">✕</button>
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+
+      {trip.representatives.length > 0 && (
+        <ExpenseForm
+          trip={trip}
+          editing={editing}
+          onDone={() => setEditing(null)}
+        />
+      )}
+
+      <div className="card">
+        <h2>Lịch sử chi tiêu ({trip.expenses.length})</h2>
+        {trip.expenses.length === 0 ? (
+          <p className="empty">Chưa có khoản chi nào</p>
+        ) : (
+          trip.expenses.map(e => {
+            const rep = trip.representatives.find(r => r.id === e.paidByRepId)
+            const cat = trip.categories.find(c => c.id === e.categoryId)
+            const dateStr = formatDate(e.date)
+            return (
+              <div key={e.id} className="item">
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontWeight: 700 }}>
+                    {e.title}
+                  </div>
+                  <div className="text-sub">
+                    {cat?.name} · {Math.round(e.amountInBase).toLocaleString('vi-VN')}đ
+                  </div>
+                  <div className="text-sub">
+                    {rep?.name || '?'}
+                    {dateStr ? ` · ${dateStr}` : ''}
+                    {e.splitType === 'personal' ? ' · cá nhân' : ''}
+                  </div>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                  <button
+                    onClick={() => {
+                      setEditing(e)
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    className="icon-btn"
+                    style={{ color: 'var(--mint-400)' }}
+                  >
+                    ✏️
+                  </button>
+                  <button onClick={() => removeExpense(trip.id, e.id)} className="icon-btn">✕</button>
+                </div>
+              </div>
+            )
+          })
+        )}
+      </div>
+
+      <Link to={`/trip/${trip.id}/summary`} style={{ textDecoration: 'none' }}>
+        <button className="btn-primary" style={{ fontSize: '1.1rem', padding: 16 }}>
+          📊 Xem tổng kết
+        </button>
+      </Link>
+    </div>
+  )
+}
