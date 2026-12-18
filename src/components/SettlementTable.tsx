@@ -1,4 +1,4 @@
-﻿import { Trip } from '../domain/types'
+import { Trip } from '../domain/types'
 import { computeBalances, settle } from '../domain/settlement'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ'
@@ -10,8 +10,8 @@ export default function SettlementTable({ trip }: { trip: Trip }) {
   return (
     <div className="card">
       <h2>Công nợ theo đại diện</h2>
-      <div className="tbl-wrap">
-        <table>
+      <div className="tbl-scroll">
+        <table className="tbl-wide">
           <thead>
             <tr>
               <th>Đại diện</th>
@@ -41,8 +41,8 @@ export default function SettlementTable({ trip }: { trip: Trip }) {
       {txs.length === 0 ? (
         <p className="empty">Không có giao dịch cần settle 🎉</p>
       ) : (
-        <div className="tbl-wrap">
-          <table>
+        <div className="tbl-scroll">
+          <table className="tbl-wide">
             <thead>
               <tr>
                 <th>Từ</th>
