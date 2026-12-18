@@ -3,6 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { useTripStore } from '../store/tripStore'
 import ExpenseForm from '../components/ExpenseForm'
 import { Expense } from '../domain/types'
+import * as XLSX from 'xlsx'
 
 function formatDate(d?: string): string {
   if (!d) return ''
@@ -27,7 +28,9 @@ export default function TripDetail() {
     if (!repName) return alert('Nhập tên đại diện')
     const count = parseInt(repCount) || 1
     if (declared + count > trip.totalPeople) {
-      return alert(`Không thể thêm! Tổng người đã khai (${declared}) + ${count} vượt quá số người đoàn (${trip.totalPeople}). Còn lại: ${remaining} người.`)
+      return alert(
+        `Không thể thêm! Tổng người đã khai (${declared}) + ${count} vượt quá số người đoàn (${trip.totalPeople}). Còn lại: ${remaining} người.`
+      )
     }
     addRep(trip.id, {
       name: repName,
@@ -35,6 +38,65 @@ export default function TripDetail() {
       type: count > 1 ? 'subgroup' : 'solo',
     })
     setRepName(''); setRepCount('1')
+  }
+
+  const exportExcel = () => {
+    const fmtDate = (d?: string) => {
+      if (!d) return ''
+      const [y, m, day] = d.split('-')
+      return `${day}/${m}/${y}`
+    }
+
+    const wb = XLSX.utils.book_new()
+
+    // Sheet 1: Khoản chi
+    const ws1 = XLSX.utils.json_to_sheet(
+      trip.expenses.map(e => {
+        const rep = trip.representatives.find(r => r.id === e.paidByRepId)
+        const cat = trip.categories.find(c => c.id === e.categoryId)
+        return {
+          'Ngày': fmtDate(e.date),
+          'Tên khoản chi': e.title,
+          'Hạng mục': cat?.name || '',
+          'Số tiền': e.amount,
+          'Tiền tệ': e.currency,
+          'Tỷ giá': e.exchangeRate,
+          'Quy đổi': e.amountInBase,
+          'Người trả': rep?.name || '',
+          'Loại': e.splitType === 'shared' ? 'Chung' : 'Cá nhân',
+          'Ghi chú': e.note || '',
+        }
+      })
+    )
+    XLSX.utils.book_append_sheet(wb, ws1, 'Khoản chi')
+
+    // Sheet 2: Tổng theo hạng mục
+    const byCategory = new Map<string, number>()
+    trip.expenses
+      .filter(e => e.splitType === 'shared')
+      .forEach(e => {
+        const cat = trip.categories.find(c => c.id === e.categoryId)
+        const name = cat?.name || 'Khác'
+        byCategory.set(name, (byCategory.get(name) || 0) + e.amountInBase)
+      })
+
+    const totalSharedAmount = Array.from(byCategory.values()).reduce((s, n) => s + n, 0)
+
+    const ws2Rows: any[] = Array.from(byCategory.entries()).map(([name, total]) => ({
+      'Hạng mục': name,
+      'Tổng chi': total,
+      '/người': trip.totalPeople ? total / trip.totalPeople : 0,
+    }))
+    ws2Rows.push({
+      'Hạng mục': 'TỔNG',
+      'Tổng chi': totalSharedAmount,
+      '/người': trip.totalPeople ? totalSharedAmount / trip.totalPeople : 0,
+    })
+
+    const ws2 = XLSX.utils.json_to_sheet(ws2Rows)
+    XLSX.utils.book_append_sheet(wb, ws2, 'Tổng theo hạng mục')
+
+    XLSX.writeFile(wb, `di-choi-${trip.name}-${new Date().toISOString().slice(0, 10)}.xlsx`)
   }
 
   return (
@@ -82,7 +144,9 @@ export default function TripDetail() {
               <div key={r.id} className="item">
                 <div>
                   <span style={{ fontWeight: 700 }}>{r.name}</span>
-                  <span className="text-sub"> · {r.memberCount} người ({r.type === 'subgroup' ? 'đoàn nhỏ' : 'cá nhân'})</span>
+                  <span className="text-sub">
+                    {' '}· {r.memberCount} người ({r.type === 'subgroup' ? 'đoàn nhỏ' : 'cá nhân'})
+                  </span>
                 </div>
                 <button onClick={() => removeRep(trip.id, r.id)} className="icon-btn">✕</button>
               </div>
@@ -96,7 +160,19 @@ export default function TripDetail() {
       )}
 
       <div className="card">
-        <h2>Lịch sử chi tiêu ({trip.expenses.length})</h2>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+          <h2 style={{ marginBottom: 0 }}>Lịch sử chi tiêu ({trip.expenses.length})</h2>
+          {trip.expenses.length > 0 && (
+            <button
+              onClick={exportExcel}
+              className="btn-secondary"
+              style={{ width: 'auto', padding: '8px 14px', fontSize: '0.9rem' }}
+            >
+              📊 Xuất Excel
+            </button>
+          )}
+        </div>
+
         {trip.expenses.length === 0 ? (
           <p className="empty">Chưa có khoản chi nào</p>
         ) : (
@@ -119,7 +195,10 @@ export default function TripDetail() {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <button
-                    onClick={() => { setEditing(e); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                    onClick={() => {
+                      setEditing(e)
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
                     className="icon-btn"
                     style={{ color: 'var(--mint-400)' }}
                   >
