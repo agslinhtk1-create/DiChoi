@@ -1,3 +1,4 @@
+import { downloadFile } from '../utils/download'
 import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useTripStore } from '../store/tripStore'
@@ -96,7 +97,9 @@ export default function TripDetail() {
     const ws2 = XLSX.utils.json_to_sheet(ws2Rows)
     XLSX.utils.book_append_sheet(wb, ws2, 'Tổng theo hạng mục')
 
-    XLSX.writeFile(wb, `di-choi-${trip.name}-${new Date().toISOString().slice(0, 10)}.xlsx`)
+    const filename = `di-choi-${trip.name}-${new Date().toISOString().slice(0, 10)}.xlsx`
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' })
+    downloadFile(wbout, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', filename)
   }
 
   return (
