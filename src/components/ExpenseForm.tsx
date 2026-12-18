@@ -70,9 +70,8 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
   const isPersonal = category?.type === 'personal'
   const sameCurrency = currency === trip.baseCurrency
 
-  // Khi chọn từ lịch → điền vào ô text dạng dd/mm/yyyy
   const handlePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value // yyyy-mm-dd
+    const val = e.target.value
     if (val) setDateText(formatDate(val))
   }
 
@@ -168,13 +167,13 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
       {/* Ô ngày: gõ tay + nút lịch */}
       <div className="row mt" style={{ alignItems: 'stretch' }}>
         <input
-  type="text"
-  inputMode="text"
-  placeholder="dd/mm/yyyy"
-  value={dateText}
-  onChange={e => setDateText(e.target.value)}
-  style={{ flex: 1 }}
-/>
+          type="text"
+          inputMode="text"
+          placeholder="dd/mm/yyyy"
+          value={dateText}
+          onChange={e => setDateText(e.target.value)}
+          style={{ flex: 1 }}
+        />
         <button
           type="button"
           onClick={() => datePickerRef.current?.showPicker?.()}
@@ -192,7 +191,6 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
         >
           📅
         </button>
-        {/* Input date ẩn để mở lịch */}
         <input
           ref={datePickerRef}
           type="date"
