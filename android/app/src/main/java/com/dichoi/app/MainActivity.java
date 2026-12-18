@@ -1,4 +1,4 @@
-﻿package com.dichoi.app;
+package com.dichoi.app;
 
 import android.os.Bundle;
 import android.webkit.RenderProcessGoneDetail;
