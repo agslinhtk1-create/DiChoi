@@ -1,3 +1,4 @@
+import { downloadText } from '../utils/download'
 import { useState } from 'react'
 import { useSettings, FONT_SIZE_LABELS, FontSize } from '../store/settingsStore'
 import { useTripStore } from '../store/tripStore'
@@ -11,13 +12,8 @@ export default function SettingsButton() {
 
   const exportJSON = () => {
     const data = JSON.stringify({ trips }, null, 2)
-    const blob = new Blob([data], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `di-choi-backup-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-    URL.revokeObjectURL(url)
+    const filename = `di-choi-backup-${new Date().toISOString().slice(0, 10)}.json`
+    downloadText(data, 'application/json', filename)
   }
 
   const importJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
