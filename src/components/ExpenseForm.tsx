@@ -168,13 +168,13 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
       {/* Ô ngày: gõ tay + nút lịch */}
       <div className="row mt" style={{ alignItems: 'stretch' }}>
         <input
-          type="text"
-          inputMode="numeric"
-          placeholder="dd/mm/yyyy"
-          value={dateText}
-          onChange={e => setDateText(e.target.value)}
-          style={{ flex: 1 }}
-        />
+  type="text"
+  inputMode="text"
+  placeholder="dd/mm/yyyy"
+  value={dateText}
+  onChange={e => setDateText(e.target.value)}
+  style={{ flex: 1 }}
+/>
         <button
           type="button"
           onClick={() => datePickerRef.current?.showPicker?.()}
