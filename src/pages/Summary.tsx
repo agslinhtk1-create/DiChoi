@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+import { downloadFile } from '../utils/download'
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useTripStore } from '../store/tripStore'
 import CategorySummary from '../components/CategorySummary'
@@ -36,7 +37,7 @@ export default function Summary() {
         const rep = trip.representatives.find(r => r.id === e.paidByRepId)
         const cat = trip.categories.find(c => c.id === e.categoryId)
         return {
-          'Ngày': fmtDate(e.date),
+          'Ngày': e.date ? (() => { const [y,m,d] = e.date.split('-'); return `${d}/${m}/${y}` })() : '',
           'Tên khoản chi': e.title,
           'Hạng mục': cat?.name || '',
           'Số tiền': e.amount,
@@ -65,7 +66,9 @@ export default function Summary() {
     )
     XLSX.utils.book_append_sheet(wb, ws3, 'Tổng theo hạng mục')
 
-    XLSX.writeFile(wb, `di-choi-${trip.name}-${new Date().toISOString().slice(0, 10)}.xlsx`)
+    const filename = `di-choi-${trip.name}-${new Date().toISOString().slice(0, 10)}.xlsx`
+    const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'base64' })
+    downloadFile(wbout, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', filename)
   }
 
   return (
