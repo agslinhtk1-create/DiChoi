@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useTripStore } from '../store/tripStore'
 import ExpenseForm from '../components/ExpenseForm'
@@ -25,10 +25,14 @@ export default function TripDetail() {
 
   const addRepresentative = () => {
     if (!repName) return alert('Nhập tên đại diện')
+    const count = parseInt(repCount) || 1
+    if (declared + count > trip.totalPeople) {
+      return alert(`Không thể thêm! Tổng người đã khai (${declared}) + ${count} vượt quá số người đoàn (${trip.totalPeople}). Còn lại: ${remaining} người.`)
+    }
     addRep(trip.id, {
       name: repName,
-      memberCount: parseInt(repCount) || 1,
-      type: parseInt(repCount) > 1 ? 'subgroup' : 'solo',
+      memberCount: count,
+      type: count > 1 ? 'subgroup' : 'solo',
     })
     setRepName(''); setRepCount('1')
   }
@@ -41,7 +45,7 @@ export default function TripDetail() {
 
       <h1>{trip.name}</h1>
       <p className="text-sub" style={{ marginBottom: 20 }}>
-        {trip.totalPeople} người · {trip.baseCurrency} · Chưa khai: {remaining}
+        {trip.totalPeople} người · {trip.baseCurrency} · Còn lại chưa khai: {remaining}
       </p>
 
       <div className="card">
@@ -60,6 +64,7 @@ export default function TripDetail() {
             type="number"
             inputMode="numeric"
             min="1"
+            max={remaining || 1}
             placeholder="Số người"
             value={repCount}
             onChange={e => setRepCount(e.target.value)}
@@ -87,11 +92,7 @@ export default function TripDetail() {
       </div>
 
       {trip.representatives.length > 0 && (
-        <ExpenseForm
-          trip={trip}
-          editing={editing}
-          onDone={() => setEditing(null)}
-        />
+        <ExpenseForm trip={trip} editing={editing} onDone={() => setEditing(null)} />
       )}
 
       <div className="card">
@@ -106,9 +107,7 @@ export default function TripDetail() {
             return (
               <div key={e.id} className="item">
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontWeight: 700 }}>
-                    {e.title}
-                  </div>
+                  <div style={{ fontWeight: 700 }}>{e.title}</div>
                   <div className="text-sub">
                     {cat?.name} · {Math.round(e.amountInBase).toLocaleString('vi-VN')}đ
                   </div>
@@ -120,10 +119,7 @@ export default function TripDetail() {
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                   <button
-                    onClick={() => {
-                      setEditing(e)
-                      window.scrollTo({ top: 0, behavior: 'smooth' })
-                    }}
+                    onClick={() => { setEditing(e); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
                     className="icon-btn"
                     style={{ color: 'var(--mint-400)' }}
                   >
