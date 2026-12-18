@@ -1,6 +1,8 @@
-﻿import { useState } from 'react'
-import { useSettings } from '../store/settingsStore'
+import { useState } from 'react'
+import { useSettings, FONT_SIZE_LABELS, FontSize } from '../store/settingsStore'
 import { useTripStore } from '../store/tripStore'
+
+const SIZES: FontSize[] = ['xs', 's', 'm', 'l', 'xl']
 
 export default function SettingsButton() {
   const { fontSize, setFontSize } = useSettings()
@@ -51,17 +53,26 @@ export default function SettingsButton() {
 
             <div>
               <p style={{ fontWeight: 700, marginBottom: 8 }}>Cỡ chữ</p>
-              <div className="size-options">
-                {(['small', 'medium', 'large'] as const).map(s => (
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(5, 1fr)',
+                gap: 8,
+                margin: '14px 0',
+              }}>
+                {SIZES.map(s => (
                   <button
                     key={s}
                     onClick={() => setFontSize(s)}
                     className={`size-opt ${fontSize === s ? 'active' : ''}`}
+                    style={{ padding: '12px 4px', fontSize: '0.85rem' }}
                   >
-                    {s === 'small' ? 'Nhỏ' : s === 'medium' ? 'Vừa' : 'To'}
+                    {FONT_SIZE_LABELS[s]}
                   </button>
                 ))}
               </div>
+              <p className="text-sub">
+                Xem trước: Đây là chữ cỡ {FONT_SIZE_LABELS[fontSize].toLowerCase()}
+              </p>
             </div>
 
             <div style={{ marginTop: 20 }}>
