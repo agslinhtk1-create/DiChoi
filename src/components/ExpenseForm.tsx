@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Trip, Expense } from '../domain/types'
 import { useTripStore } from '../store/tripStore'
 
@@ -6,6 +6,28 @@ type Props = {
   trip: Trip
   editing?: Expense | null
   onDone?: () => void
+}
+
+function parseDate(input: string): string | undefined {
+  const trimmed = input.trim()
+  if (!trimmed) return undefined
+  const parts = trimmed.split('/')
+  if (parts.length !== 3) return undefined
+  const [d, m, y] = parts
+  if (!d || !m || !y) return undefined
+  const day = d.padStart(2, '0')
+  const month = m.padStart(2, '0')
+  const year = y.length === 2 ? '20' + y : y
+  if (parseInt(day) < 1 || parseInt(day) > 31) return undefined
+  if (parseInt(month) < 1 || parseInt(month) > 12) return undefined
+  return `${year}-${month}-${day}`
+}
+
+function formatDate(d?: string): string {
+  if (!d) return ''
+  const [y, m, day] = d.split('-')
+  if (!y || !m || !day) return d
+  return `${day}/${m}/${y}`
 }
 
 export default function ExpenseForm({ trip, editing, onDone }: Props) {
@@ -19,7 +41,8 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
   const [categoryId, setCategoryId] = useState(trip.categories[0]?.id || 'food')
   const [paidBy, setPaidBy] = useState(trip.representatives[0]?.id || '')
   const [note, setNote] = useState('')
-  const [date, setDate] = useState('')
+  const [dateText, setDateText] = useState('')
+  const datePickerRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     if (editing) {
@@ -30,7 +53,7 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
       setCategoryId(editing.categoryId)
       setPaidBy(editing.paidByRepId)
       setNote(editing.note || '')
-      setDate(editing.date || '')
+      setDateText(formatDate(editing.date))
     } else {
       setTitle('')
       setAmount('')
@@ -39,7 +62,7 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
       setCategoryId(trip.categories[0]?.id || 'food')
       setPaidBy(trip.representatives[0]?.id || '')
       setNote('')
-      setDate('')
+      setDateText('')
     }
   }, [editing, trip])
 
@@ -47,11 +70,23 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
   const isPersonal = category?.type === 'personal'
   const sameCurrency = currency === trip.baseCurrency
 
+  // Khi chọn từ lịch → điền vào ô text dạng dd/mm/yyyy
+  const handlePickerChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value // yyyy-mm-dd
+    if (val) setDateText(formatDate(val))
+  }
+
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const amt = parseFloat(amount)
     if (!title.trim()) return alert('Nhập tên khoản chi')
     if (!amt || !paidBy) return alert('Nhập số tiền và chọn người trả')
+
+    const parsedDate = parseDate(dateText)
+    if (dateText.trim() && !parsedDate) {
+      return alert('Ngày không hợp lệ! Nhập theo dạng dd/mm/yyyy (vd: 25/12/2026)')
+    }
+
     const exRate = sameCurrency ? 1 : parseFloat(rate) || 1
 
     const payload = {
@@ -61,7 +96,7 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
       exchangeRate: exRate,
       amountInBase: amt * exRate,
       categoryId,
-      date: date || undefined,
+      date: parsedDate,
       paidByRepId: paidBy,
       splitType: (isPersonal ? 'personal' : 'shared') as 'personal' | 'shared',
       note: note || undefined,
@@ -73,7 +108,7 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
     } else {
       addExpense(trip.id, payload)
     }
-    setTitle(''); setAmount(''); setNote(''); setDate('')
+    setTitle(''); setAmount(''); setNote(''); setDateText('')
   }
 
   return (
@@ -130,12 +165,50 @@ export default function ExpenseForm({ trip, editing, onDone }: Props) {
         ))}
       </select>
 
-      <input
-        type="date"
-        value={date}
-        onChange={e => setDate(e.target.value)}
-        className="mt"
-      />
+      {/* Ô ngày: gõ tay + nút lịch */}
+      <div className="row mt" style={{ alignItems: 'stretch' }}>
+        <input
+          type="text"
+          inputMode="numeric"
+          placeholder="dd/mm/yyyy"
+          value={dateText}
+          onChange={e => setDateText(e.target.value)}
+          style={{ flex: 1 }}
+        />
+        <button
+          type="button"
+          onClick={() => datePickerRef.current?.showPicker?.()}
+          className="btn-secondary"
+          style={{
+            width: 60,
+            minWidth: 60,
+            padding: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: '1.3rem',
+          }}
+          aria-label="Chọn từ lịch"
+        >
+          📅
+        </button>
+        {/* Input date ẩn để mở lịch */}
+        <input
+          ref={datePickerRef}
+          type="date"
+          value={parseDate(dateText) || ''}
+          onChange={handlePickerChange}
+          style={{
+            position: 'absolute',
+            opacity: 0,
+            width: 1,
+            height: 1,
+            pointerEvents: 'none',
+          }}
+          tabIndex={-1}
+          aria-hidden="true"
+        />
+      </div>
 
       <input
         placeholder="Ghi chú (tùy chọn)"
