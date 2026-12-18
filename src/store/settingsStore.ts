@@ -1,12 +1,22 @@
-﻿import { create } from 'zustand'
+import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-type FontSize = 'small' | 'medium' | 'large'
+export type FontSize = 'xs' | 's' | 'm' | 'l' | 'xl'
 
 const SIZE_MAP: Record<FontSize, string> = {
-  small: '16px',
-  medium: '18px',
-  large: '22px',
+  xs: '14px',
+  s: '16px',
+  m: '18px',
+  l: '22px',
+  xl: '26px',
+}
+
+export const FONT_SIZE_LABELS: Record<FontSize, string> = {
+  xs: 'Siêu nhỏ',
+  s: 'Nhỏ',
+  m: 'Vừa',
+  l: 'To',
+  xl: 'Siêu to',
 }
 
 type State = {
@@ -17,12 +27,12 @@ type State = {
 export const useSettings = create<State>()(
   persist(
     (set) => ({
-      fontSize: 'medium',
+      fontSize: 'm',
       setFontSize: (s) => {
         document.documentElement.style.setProperty('--font-size', SIZE_MAP[s])
         set({ fontSize: s })
       },
     }),
-    { name: 'di-choi-settings' }
+    { name: 'di-choi-settings-v2' }
   )
 )
