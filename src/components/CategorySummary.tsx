@@ -1,4 +1,4 @@
-﻿import { Trip } from '../domain/types'
+import { Trip } from '../domain/types'
 import { categorySummary, avgPerPerson, totalShared } from '../domain/summary'
 
 const fmt = (n: number) => Math.round(n).toLocaleString('vi-VN') + 'đ'
@@ -11,8 +11,8 @@ export default function CategorySummary({ trip }: { trip: Trip }) {
   return (
     <div className="card">
       <h2>Chi phí theo hạng mục</h2>
-      <div className="tbl-wrap">
-        <table>
+      <div className="tbl-scroll">
+        <table className="tbl-wide">
           <thead>
             <tr>
               <th>Hạng mục</th>
